@@ -312,11 +312,41 @@ async function returnItem(req, res, next) {
   }
 }
 
+async function deleteItem(req, res, next) {
+  try {
+    const itemId = parseItemId(req.params.id);
+    if (itemId === null) {
+      return res.status(400).json({ message: 'Identifiant invalide' });
+    }
+
+    const item = await prisma.item.findUnique({
+      where: { id: itemId },
+    });
+
+    if (!item) {
+      return res.status(404).json({ message: 'Annonce introuvable' });
+    }
+
+    if (item.status === 'actif') {
+      return res.status(409).json({ message: 'Restituez l\'objet avant de supprimer l\'annonce' });
+    }
+
+    await prisma.item.delete({
+      where: { id: itemId },
+    });
+
+    return res.status(204).send();
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   createItem,
   listItems,
   updateItem,
   returnItem,
+  deleteItem,
   parseItemId,
   isText,
   isValidPastDate,
