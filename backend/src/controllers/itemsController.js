@@ -2,7 +2,9 @@ const prisma = require('../prisma');
 
 const ALLOWED_TYPES = ['perdu', 'trouve'];
 const ALLOWED_CATEGORIES = ['electronique', 'document', 'vetement', 'cle', 'autre'];
+const ALLOWED_STATUSES = ['actif', 'restitue'];
 const CREATE_ALLOWED_FIELDS = ['title', 'description', 'type', 'category', 'location', 'eventDate'];
+const LIST_ALLOWED_QUERIES = ['type', 'category', 'status', 'search'];
 
 function isText(value, min, max) {
   if (typeof value !== 'string') return false;
@@ -111,10 +113,69 @@ async function createItem(req, res, next) {
   }
 }
 
+async function listItems(req, res, next) {
+  try {
+    const queryKeys = Object.keys(req.query);
+    const unknownQueries = queryKeys.filter((key) => !LIST_ALLOWED_QUERIES.includes(key));
+    if (unknownQueries.length > 0) {
+      return res.status(400).json({
+        message: `Filtres non autorisés : ${unknownQueries.join(', ')}`,
+      });
+    }
+
+    const { type, category, status, search } = req.query;
+    const where = {};
+
+    if (type !== undefined && type !== '') {
+      if (typeof type !== 'string' || !ALLOWED_TYPES.includes(type)) {
+        return res.status(400).json({ message: 'Filtre type invalide' });
+      }
+      where.type = type;
+    }
+
+    if (category !== undefined && category !== '') {
+      if (typeof category !== 'string' || !ALLOWED_CATEGORIES.includes(category)) {
+        return res.status(400).json({ message: 'Filtre category invalide' });
+      }
+      where.category = category;
+    }
+
+    if (status !== undefined && status !== '') {
+      if (typeof status !== 'string' || !ALLOWED_STATUSES.includes(status)) {
+        return res.status(400).json({ message: 'Filtre status invalide' });
+      }
+      where.status = status;
+    }
+
+    if (search !== undefined && search !== '') {
+      if (typeof search !== 'string') {
+        return res.status(400).json({ message: 'Paramètre search invalide' });
+      }
+      const trimmedSearch = search.trim();
+      if (trimmedSearch.length > 0) {
+        where.title = {
+          contains: trimmedSearch,
+        };
+      }
+    }
+
+    const items = await prisma.item.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+
+    return res.status(200).json(items);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   createItem,
+  listItems,
   isText,
   isValidPastDate,
   ALLOWED_TYPES,
   ALLOWED_CATEGORIES,
+  ALLOWED_STATUSES,
 };
