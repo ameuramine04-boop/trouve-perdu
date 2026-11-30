@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trouvé / Perdu — Campus</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container">
+      <h1>Trouvé / Perdu — Campus</h1>
+      <p>Déclarez, recherchez et restituez les objets perdus ou trouvés sur le campus.</p>
+    </div>
+  </header>
+
+  <main class="container layout">
+    <section class="card form-section">
+      <h2 id="form-title">Publier une annonce</h2>
+      <div id="feedback" class="feedback hidden" role="alert"></div>
+
+      <form id="item-form">
+        <input type="hidden" id="item-id">
+
+        <div class="field">
+          <label for="title">Titre *</label>
+          <input type="text" id="title" required minlength="3" maxlength="100" placeholder="Ex. Clé bleue avec porte-clés">
+        </div>
+
+        <div class="field">
+          <label for="description">Description *</label>
+          <textarea id="description" rows="3" required minlength="10" maxlength="500" placeholder="Détails permettant d'identifier l'objet..."></textarea>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="type">Type *</label>
+            <select id="type" required>
+              <option value="perdu">Perdu</option>
+              <option value="trouve">Trouvé</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="category">Catégorie *</label>
+            <select id="category" required>
+              <option value="electronique">Électronique</option>
+              <option value="document">Document</option>
+              <option value="vetement">Vêtement</option>
+              <option value="cle">Clé</option>
+              <option value="autre">Autre</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="location">Lieu *</label>
+            <input type="text" id="location" required minlength="3" maxlength="100" placeholder="Ex. Bibliothèque, Salle B12">
+          </div>
+
+          <div class="field">
+            <label for="eventDate">Date de l'événement *</label>
+            <input type="date" id="eventDate" required>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" id="submit-btn" class="btn btn-primary">Publier</button>
+          <button type="button" id="cancel-edit-btn" class="btn btn-secondary hidden">Annuler</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="list-section">
+      <div class="card filters-card">
+        <h2>Rechercher et filtrer</h2>
+        <div class="filters-grid">
+          <input type="text" id="filter-search" placeholder="Rechercher par titre...">
+
+          <select id="filter-type">
+            <option value="">Tous les types</option>
+            <option value="perdu">Perdu</option>
+            <option value="trouve">Trouvé</option>
+          </select>
+
+          <select id="filter-category">
+            <option value="">Toutes catégories</option>
+            <option value="electronique">Électronique</option>
+            <option value="document">Document</option>
+            <option value="vetement">Vêtement</option>
+            <option value="cle">Clé</option>
+            <option value="autre">Autre</option>
+          </select>
+
+          <select id="filter-status">
+            <option value="">Tous statuts</option>
+            <option value="actif">Actif</option>
+            <option value="restitue">Restitué</option>
+          </select>
+
+          <button type="button" id="reset-filters-btn" class="btn btn-secondary">Réinitialiser</button>
+        </div>
+      </div>
+
+      <div id="items-count" class="items-count"></div>
+      <div id="items-list" class="items-list"></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
