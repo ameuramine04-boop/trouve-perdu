@@ -4,12 +4,24 @@ const ALLOWED_TYPES = ['perdu', 'trouve'];
 const ALLOWED_CATEGORIES = ['electronique', 'document', 'vetement', 'cle', 'autre'];
 const ALLOWED_STATUSES = ['actif', 'restitue'];
 const CREATE_ALLOWED_FIELDS = ['title', 'description', 'type', 'category', 'location', 'eventDate'];
+const UPDATE_ALLOWED_FIELDS = ['title', 'description', 'category', 'location', 'eventDate'];
 const LIST_ALLOWED_QUERIES = ['type', 'category', 'status', 'search'];
 
 function isText(value, min, max) {
   if (typeof value !== 'string') return false;
   const trimmed = value.trim();
   return trimmed.length >= min && trimmed.length <= max;
+}
+
+function parseItemId(rawId) {
+  if (typeof rawId !== 'string' || !/^[1-9]\d*$/.test(rawId)) {
+    return null;
+  }
+  const parsed = Number(rawId);
+  if (!Number.isSafeInteger(parsed)) {
+    return null;
+  }
+  return parsed;
 }
 
 function getTodayLocalString() {
@@ -170,9 +182,104 @@ async function listItems(req, res, next) {
   }
 }
 
+async function updateItem(req, res, next) {
+  try {
+    const itemId = parseItemId(req.params.id);
+    if (itemId === null) {
+      return res.status(400).json({ message: 'Identifiant invalide' });
+    }
+
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({ message: 'Corps de requête invalide' });
+    }
+
+    const keys = Object.keys(req.body);
+    if (keys.length === 0) {
+      return res.status(400).json({ message: 'Aucune donnée à modifier' });
+    }
+
+    const forbidden = keys.filter((key) => !UPDATE_ALLOWED_FIELDS.includes(key));
+    if (forbidden.length > 0) {
+      return res.status(400).json({
+        message: `Champs non modifiables : ${forbidden.join(', ')}`,
+      });
+    }
+
+    const item = await prisma.item.findUnique({
+      where: { id: itemId },
+    });
+
+    if (!item) {
+      return res.status(404).json({ message: 'Annonce introuvable' });
+    }
+
+    if (item.status !== 'actif') {
+      return res.status(409).json({ message: 'Annonce déjà restituée' });
+    }
+
+    const data = {};
+
+    if (Object.prototype.hasOwnProperty.call(req.body, 'title')) {
+      if (!isText(req.body.title, 3, 100)) {
+        return res.status(400).json({
+          message: 'Le titre doit contenir entre 3 et 100 caractères',
+        });
+      }
+      data.title = req.body.title.trim();
+    }
+
+    if (Object.prototype.hasOwnProperty.call(req.body, 'description')) {
+      if (!isText(req.body.description, 10, 500)) {
+        return res.status(400).json({
+          message: 'La description doit contenir entre 10 et 500 caractères',
+        });
+      }
+      data.description = req.body.description.trim();
+    }
+
+    if (Object.prototype.hasOwnProperty.call(req.body, 'category')) {
+      if (typeof req.body.category !== 'string' || !ALLOWED_CATEGORIES.includes(req.body.category)) {
+        return res.status(400).json({
+          message: 'La catégorie doit être electronique, document, vetement, cle ou autre',
+        });
+      }
+      data.category = req.body.category;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(req.body, 'location')) {
+      if (!isText(req.body.location, 3, 100)) {
+        return res.status(400).json({
+          message: 'Le lieu doit contenir entre 3 et 100 caractères',
+        });
+      }
+      data.location = req.body.location.trim();
+    }
+
+    if (Object.prototype.hasOwnProperty.call(req.body, 'eventDate')) {
+      if (!isValidPastDate(req.body.eventDate)) {
+        return res.status(400).json({
+          message: 'La date de l\'événement doit être valide (YYYY-MM-DD) et non future',
+        });
+      }
+      data.eventDate = req.body.eventDate;
+    }
+
+    const updated = await prisma.item.update({
+      where: { id: itemId },
+      data,
+    });
+
+    return res.status(200).json(updated);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   createItem,
   listItems,
+  updateItem,
+  parseItemId,
   isText,
   isValidPastDate,
   ALLOWED_TYPES,
