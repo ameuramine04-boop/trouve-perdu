@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const prisma = require('./prisma');
+const itemsRoutes = require('./routes/itemsRoutes');
 
 const app = express();
 
@@ -16,6 +17,8 @@ app.get('/api/health', async (req, res, next) => {
     next(err);
   }
 });
+
+app.use('/api/items', itemsRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ message: 'Route introuvable' });
