@@ -275,10 +275,48 @@ async function updateItem(req, res, next) {
   }
 }
 
+async function returnItem(req, res, next) {
+  try {
+    const itemId = parseItemId(req.params.id);
+    if (itemId === null) {
+      return res.status(400).json({ message: 'Identifiant invalide' });
+    }
+
+    if (req.body && typeof req.body === 'object' && Object.keys(req.body).length > 0) {
+      return res.status(400).json({ message: 'Aucun champ attendu pour la restitution' });
+    }
+
+    const item = await prisma.item.findUnique({
+      where: { id: itemId },
+    });
+
+    if (!item) {
+      return res.status(404).json({ message: 'Annonce introuvable' });
+    }
+
+    if (item.status === 'restitue') {
+      return res.status(409).json({ message: 'Objet déjà restitué' });
+    }
+
+    const updated = await prisma.item.update({
+      where: { id: itemId },
+      data: {
+        status: 'restitue',
+        returnedAt: new Date(),
+      },
+    });
+
+    return res.status(200).json(updated);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   createItem,
   listItems,
   updateItem,
+  returnItem,
   parseItemId,
   isText,
   isValidPastDate,
